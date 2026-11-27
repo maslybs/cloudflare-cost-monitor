@@ -1,0 +1,29 @@
+# Build outputs and local development state
+.build/
+.swiftpm/
+dist/
+DerivedData/
+*.app
+*.dmg
+*.zip
+*.xcuserstate
+xcuserdata/
+.DS_Store
+
+# Credentials and private configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+*.secret
+*.secrets
+secrets/
+credentials/
+local/
+*.local.json
+*.local.plist
+*.log

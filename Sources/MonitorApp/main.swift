@@ -36,8 +36,8 @@ import UserNotifications
         systemSymbolName: warning
           ? "exclamationmark.triangle.fill"
           : error ? "exclamationmark.circle" : "gauge.with.dots.needle.67percent",
-        accessibilityDescription: "AI Cost Monitor")
-      ?? NSImage(systemSymbolName: "gauge", accessibilityDescription: "AI Cost Monitor")
+        accessibilityDescription: "Cloudflare Cost Monitor")
+      ?? NSImage(systemSymbolName: "gauge", accessibilityDescription: "Cloudflare Cost Monitor")
     b.image?.isTemplate = true
     if let w = store.workers, UTC.day(w.fetchedAt) == UTC.day(Date()), store.workerError == nil,
       Date().timeIntervalSince(w.fetchedAt) < Double(max(10, store.prefs.interval * 3)) * 60
@@ -46,7 +46,7 @@ import UserNotifications
     } else {
       b.title = store.busy ? " …" : ""
     }
-    b.toolTip = warning ? "AI usage alert" : "AI Cost Monitor"
+    b.toolTip = warning ? store.tr("AI usage alert") : "Cloudflare Cost Monitor"
   }
   @objc func toggle() { if popover.isShown { popover.performClose(nil) } else { show() } }
   func show() {

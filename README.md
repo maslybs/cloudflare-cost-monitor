@@ -12,7 +12,18 @@ Native macOS menu-bar utility for monitoring Cloudflare Workers AI quotas, AI Ga
 2. Open the DMG and drag **Cloudflare Cost Monitor** into Applications.
 3. Launch the app and click its icon in the menu bar.
 
-No Xcode or terminal required. The current release is not notarized by Apple; macOS may block it on first launch. See [Apple's guidance on opening unnotarized apps](https://support.apple.com/en-us/102445).
+No Xcode or terminal required.
+
+### First launch (Gatekeeper)
+
+The prebuilt DMG is ad-hoc signed and **not notarized by Apple**. Only proceed if you trust this repository and have checked the download (SHA-256 checksum is provided with the release).
+
+1. Move the app to Applications and try opening it. Dismiss the verification warning.
+2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+3. Click **Open Anyway** next to Cloudflare Cost Monitor (within about an hour of the first attempt).
+4. Authenticate if prompted, then confirm **Open** or **Open Anyway**.
+
+This allows only this app; do not disable Gatekeeper globally. If the Mac reports malware or damage rather than an unidentified developer, do not override that warning. See [Apple's instructions](https://support.apple.com/en-us/102445).
 
 ## Screenshots
 
@@ -27,6 +38,8 @@ No Xcode or terminal required. The current release is not notarized by Apple; ma
 3. Enable notifications and optionally **Launch at login**.
 
 ## Features
+
+- Interface in 14 languages: English (default), Ukrainian, French, Polish, Spanish, Italian, Simplified Chinese, Japanese, Hindi, Hebrew, Arabic, Portuguese, German and Korean. Change it in **Settings → Language** without restarting.
 
 - Daily Neurons quota, estimated overage and Gateway spend.
 - Daily history, charts and breakdowns by model, tokens and requests.

@@ -5,12 +5,27 @@ import SwiftUI
 import UserNotifications
 
 @MainActor final class Store: ObservableObject {
+  @Published var language =
+    AppLanguage(rawValue: UserDefaults.standard.string(forKey: "interfaceLanguage") ?? "")
+    ?? .english
+  {
+    didSet { defaults.set(language.rawValue, forKey: "interfaceLanguage") }
+  }
+  func tr(_ key: String, _ arguments: String...) -> String { tr(key, arguments: arguments) }
+  func tr(_ key: String, arguments: [String]) -> String {
+    Localization.text(key, language: language, arguments: arguments)
+  }
+  func errorText(_ error: Error) -> String {
+    (error as? APIError)?.localized(language: language) ?? error.localizedDescription
+  }
   @Published var prefs: Preferences
   @Published var history = ActivityHistory()
   @Published var workers: Usage?
   @Published var gateway: Usage?
-  @Published var workerError: String?
-  @Published var gatewayError: String?
+  @Published var workerFailure: Error?
+  var workerError: String? { workerFailure.map(errorText) }
+  @Published var gatewayFailure: Error?
+  var gatewayError: String? { gatewayFailure.map(errorText) }
   @Published var busy = false
   @Published var connected = false
   @Published var events: [AlertEvent] = []
@@ -94,8 +109,8 @@ import UserNotifications
     if changed {
       workers = nil
       gateway = nil
-      workerError = nil
-      gatewayError = nil
+      workerFailure = nil
+      gatewayFailure = nil
       events = []
       delivered = Set(defaults.stringArray(forKey: "alerts." + p.account) ?? [])
       if accountChanged {
@@ -117,8 +132,8 @@ import UserNotifications
     connected = false
     workers = nil
     gateway = nil
-    workerError = nil
-    gatewayError = nil
+    workerFailure = nil
+    gatewayFailure = nil
     events = []
     if let file = file {
       try? FileManager.default.removeItem(at: file)
@@ -156,15 +171,15 @@ import UserNotifications
       case .success(let u):
         self.history.ingest(u)
         self.workers = u
-        self.workerError = nil
-      case .failure(let e): self.workerError = e.localizedDescription
+        self.workerFailure = nil
+      case .failure(let e): self.workerFailure = e
       }
       switch gr {
       case .success(let u):
         self.history.ingest(u)
         self.gateway = u
-        self.gatewayError = nil
-      case .failure(let e): self.gatewayError = e.localizedDescription
+        self.gatewayFailure = nil
+      case .failure(let e): self.gatewayFailure = e
       }
       self.busy = false
       self.persist()
@@ -216,8 +231,8 @@ import UserNotifications
   }
   private func notify(_ a: AlertEvent) {
     let c = UNMutableNotificationContent()
-    c.title = a.title
-    c.body = a.message
+    c.title = tr(a.title)
+    c.body = tr(a.message, arguments: a.arguments)
     c.sound = .default
     UNUserNotificationCenter.current().add(
       UNNotificationRequest(identifier: a.id, content: c, trigger: nil)

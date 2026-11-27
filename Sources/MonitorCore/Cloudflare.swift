@@ -9,6 +9,19 @@ public enum APIError: LocalizedError {
   case http(Int)
   case graph(String)
   case missing
+  public func localized(language: AppLanguage) -> String {
+    switch self {
+    case .invalid:
+      return Localization.text("Invalid account ID, metadata key or token.", language: language)
+    case .http(let n):
+      return Localization.text(
+        "Cloudflare HTTP {0}. Check token permissions or rate limits.", language: language,
+        arguments: [String(n)])
+    case .graph(let s): return "Cloudflare: " + s
+    case .missing:
+      return Localization.text("Requested analytics data unavailable.", language: language)
+    }
+  }
   public var errorDescription: String? {
     switch self {
     case .invalid: return "Invalid account ID, metadata key or token."

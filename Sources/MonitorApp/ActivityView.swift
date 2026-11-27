@@ -21,16 +21,16 @@ struct ActivityView: View {
     let over = known.filter { $0.neurons > quota }.count
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text("Daily activity").font(.title3.bold())
+        Text(store.tr("Daily activity")).font(.title3.bold())
         Spacer()
         Text("UTC").font(.caption).foregroundStyle(.secondary)
       }
-      Picker("Period", selection: $period) {
-        ForEach(["7d", "Month", "30d", "90d"], id: \.self) { Text($0) }
+      Picker(store.tr("Period"), selection: $period) {
+        ForEach(["7d", "Month", "30d", "90d"], id: \.self) { Text(store.tr($0)).tag($0) }
       }.pickerStyle(.segmented).labelsHidden()
       if store.workerError != nil || store.gatewayError != nil {
         Label(
-          "One or more sources failed to refresh. Showing last reported values.",
+          store.tr("Some sources failed to refresh. Showing last reported values."),
           systemImage: "exclamationmark.circle"
         ).font(.caption).foregroundStyle(.orange)
       }
@@ -38,20 +38,23 @@ struct ActivityView: View {
         HStack {
           Text("Workers AI · Neurons").font(.subheadline.bold())
           Spacer()
-          Text("\(over) / \(known.count) days over quota").font(.caption).foregroundStyle(
+          Text(store.tr("{0} / {1} days over quota", String(over), String(known.count))).font(
+            .caption
+          ).foregroundStyle(
             .secondary)
         }
         if known.isEmpty {
-          Text("No reported usage for this period.").font(.caption).foregroundStyle(.secondary)
+          Text(store.tr("No reported usage for this period.")).font(.caption).foregroundStyle(
+            .secondary)
         } else {
           Chart {
             ForEach(rows) { row in
               if let w = row.workers {
-                BarMark(x: .value("UTC day", row.day), y: .value("Neurons", w.neurons))
+                BarMark(x: .value(store.tr("UTC day"), row.day), y: .value("Neurons", w.neurons))
                   .foregroundStyle(w.neurons > quota ? Color.orange : Color.blue)
               }
             }
-            RuleMark(y: .value("Daily quota", quota))
+            RuleMark(y: .value(store.tr("Daily quota"), quota))
               .foregroundStyle(Color.orange).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
           }
           .chartXScale(domain: rows.map(\.day))
@@ -67,28 +70,31 @@ struct ActivityView: View {
           }
           .frame(height: 138)
           HStack(spacing: 12) {
-            legend(.blue, "Within quota")
-            legend(.orange, "Over quota")
+            legend(.blue, store.tr("Within quota"))
+            legend(.orange, store.tr("Over quota"))
             Spacer()
-            Text("Limit \(Int(quota).formatted())").font(.caption2).foregroundStyle(.secondary)
+            Text(store.tr("Limit {0}", Int(quota).formatted())).font(.caption2).foregroundStyle(
+              .secondary)
           }
         }
         HStack {
           metric(
-            "Estimated overage", money(rows.compactMap { $0.overage(quota: quota) }.reduce(0, +)))
+            store.tr("Estimated overage"),
+            money(rows.compactMap { $0.overage(quota: quota) }.reduce(0, +)))
           Spacer()
-          metric("Neurons total", Int(known.reduce(0) { $0 + $1.neurons }).formatted())
+          metric(store.tr("Neurons total"), Int(known.reduce(0) { $0 + $1.neurons }).formatted())
         }
       }.panel()
       VStack(alignment: .leading, spacing: 8) {
-        Text("AI Gateway · estimated spend").font(.subheadline.bold())
+        Text(store.tr("AI Gateway · estimated spend")).font(.subheadline.bold())
         if rows.allSatisfy({ $0.gateway == nil }) {
-          Text("No reported usage for this period.").font(.caption).foregroundStyle(.secondary)
+          Text(store.tr("No reported usage for this period.")).font(.caption).foregroundStyle(
+            .secondary)
         } else {
           Chart {
             ForEach(rows) { row in
               if let g = row.gateway {
-                BarMark(x: .value("UTC day", row.day), y: .value("USD", g.cost))
+                BarMark(x: .value(store.tr("UTC day"), row.day), y: .value("USD", g.cost))
                   .foregroundStyle(Color.teal)
               }
             }
@@ -105,20 +111,23 @@ struct ActivityView: View {
               }
             }.frame(height: 110)
           HStack {
-            metric("Period spend", money(rows.compactMap(\.gateway).reduce(0) { $0 + $1.cost }))
+            metric(
+              store.tr("Period spend"), money(rows.compactMap(\.gateway).reduce(0) { $0 + $1.cost })
+            )
             Spacer()
             metric(
-              "Requests", Int(rows.compactMap(\.gateway).reduce(0) { $0 + $1.requests }).formatted()
+              store.tr("Requests"),
+              Int(rows.compactMap(\.gateway).reduce(0) { $0 + $1.requests }).formatted()
             )
           }
         }
       }.panel()
       VStack(alignment: .leading, spacing: 7) {
-        Text("Day-by-day breakdown").font(.subheadline.bold())
+        Text(store.tr("Day-by-day breakdown")).font(.subheadline.bold())
         HStack {
-          Text("UTC date").frame(maxWidth: .infinity, alignment: .leading)
+          Text(store.tr("UTC date")).frame(maxWidth: .infinity, alignment: .leading)
           Text("Neurons").frame(width: 77, alignment: .trailing)
-          Text("Overage").frame(width: 77, alignment: .trailing)
+          Text(store.tr("Overage")).frame(width: 77, alignment: .trailing)
           Text("Gateway").frame(width: 77, alignment: .trailing)
           Image(systemName: "chevron.down").opacity(0)
         }.font(.caption2.weight(.medium)).foregroundStyle(.secondary)
@@ -130,7 +139,7 @@ struct ActivityView: View {
               VStack(alignment: .leading, spacing: 2) {
                 Text(row.day).font(.caption.monospacedDigit())
                 if row.day == UTC.day(Date()) {
-                  Text("Today · partial").font(.caption2).foregroundStyle(.secondary)
+                  Text(store.tr("Today · partial")).font(.caption2).foregroundStyle(.secondary)
                 }
               }.frame(maxWidth: .infinity, alignment: .leading)
               Text(row.workers.map { Int($0.neurons).formatted() } ?? "—")
@@ -147,15 +156,18 @@ struct ActivityView: View {
             if let w = row.workers { detail("Workers AI", w) }
             if let g = row.gateway { detail("Gateway", g) }
             if !row.reported {
-              Text("No data reported or collected for this day.").font(.caption).foregroundStyle(
-                .secondary)
+              Text(store.tr("No data reported or collected for this day.")).font(.caption)
+                .foregroundStyle(
+                  .secondary)
             }
           }
           Divider()
         }
       }.panel()
       Text(
-        "History is imported from the current UTC month and retained locally for up to 365 days as the app runs. Earlier days not collected are shown as —, not zero. Costs are separate estimates; sources may overlap. Historical overage uses the current configured quota."
+        store.tr(
+          "History is kept locally for up to 365 days. Missing days: —. Estimates may overlap; overage uses the current quota."
+        )
       ).font(.caption).foregroundStyle(.secondary)
     }.padding(15)
   }
@@ -169,11 +181,11 @@ struct ActivityView: View {
     VStack(alignment: .leading, spacing: 5) {
       Text(name).font(.caption.bold())
       HStack {
-        metric("Requests", Int(m.requests).formatted())
+        metric(store.tr("Requests"), Int(m.requests).formatted())
         Spacer()
-        metric("Input tokens", Int(m.input).formatted())
+        metric(store.tr("Input tokens"), Int(m.input).formatted())
         Spacer()
-        metric("Output tokens", Int(m.output).formatted())
+        metric(store.tr("Output tokens"), Int(m.output).formatted())
       }
     }.padding(8).background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
   }

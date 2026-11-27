@@ -11,7 +11,8 @@ struct Dashboard: View {
         Image(systemName: "gauge").font(.system(size: 24, weight: .medium)).foregroundStyle(.blue)
         VStack(alignment: .leading) {
           Text("Cloudflare Cost Monitor").font(.headline)
-          Text("Cloudflare · account analytics").font(.caption).foregroundStyle(.secondary)
+          Text(store.tr("Cloudflare · account analytics")).font(.caption).foregroundStyle(
+            .secondary)
         }
         Spacer()
         Button {
@@ -22,16 +23,20 @@ struct Dashboard: View {
           } else {
             Image(systemName: "arrow.clockwise")
           }
-        }.disabled(store.busy || !store.connected).help("Refresh")
+        }.disabled(store.busy || !store.connected).help(store.tr("Refresh"))
         Menu {
-          Link("Cloudflare dashboard", destination: URL(string: "https://dash.cloudflare.com/")!)
-          Button("Quit") { NSApplication.shared.terminate(nil) }
+          Link(
+            store.tr("Cloudflare dashboard"),
+            destination: URL(string: "https://dash.cloudflare.com/")!)
+          Button(store.tr("Quit")) { NSApplication.shared.terminate(nil) }
         } label: {
           Image(systemName: "ellipsis.circle")
         }.menuStyle(.borderlessButton).fixedSize()
       }.padding(15)
       Picker("", selection: $store.tab) {
-        ForEach(["Overview", "Activity", "Usage", "Settings"], id: \.self) { Text($0) }
+        ForEach(["Overview", "Activity", "Usage", "Settings"], id: \.self) {
+          Text(store.tr($0)).font(.caption).tag($0)
+        }
       }.pickerStyle(.segmented).labelsHidden().padding(.horizontal, 15).padding(.bottom, 10)
       Divider()
       ScrollView {
@@ -55,29 +60,37 @@ struct Dashboard: View {
         ).frame(width: 7, height: 7)
         Text(
           store.busy
-            ? "Refreshing…"
-            : store.connected ? "Every \(store.prefs.interval) min" : "Not connected")
+            ? store.tr("Refreshing…")
+            : store.connected
+              ? store.tr("Every {0} min", String(store.prefs.interval)) : store.tr("Not connected"))
         Spacer()
-        Text("UTC reset · v0.3.1")
+        Text(
+          store.tr(
+            "UTC reset · v{0}",
+            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+              ?? "0.4.0"))
       }.font(.caption2).foregroundStyle(.secondary).padding(10)
     }.frame(width: 450, height: 630)
+      .environment(\.locale, store.language.locale)
+      .environment(\.layoutDirection, store.language.rightToLeft ? .rightToLeft : .leftToRight)
   }
   private var overview: some View {
     VStack(alignment: .leading, spacing: 12) {
       if !store.connected {
         VStack(alignment: .leading, spacing: 8) {
-          Text("Connect Cloudflare").font(.title3.bold())
-          Text("Use a read-only Account Analytics API token. This app makes no AI inference calls.")
+          Text(store.tr("Connect Cloudflare")).font(.title3.bold())
+          Text(store.tr("Use a read-only analytics token. No AI inference calls."))
             .foregroundStyle(.secondary)
-          Button("Connection settings") { store.tab = "Settings" }.buttonStyle(.borderedProminent)
+          Button(store.tr("Connection settings")) { store.tab = "Settings" }.buttonStyle(
+            .borderedProminent)
         }.panel()
       }
       ForEach(store.events) { a in
         HStack(alignment: .top) {
           Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
           VStack(alignment: .leading) {
-            Text(a.title).font(.subheadline.bold())
-            Text(a.message).font(.caption)
+            Text(store.tr(a.title)).font(.subheadline.bold())
+            Text(store.tr(a.message, arguments: a.arguments)).font(.caption)
           }
         }.panel()
       }
@@ -102,19 +115,21 @@ struct Dashboard: View {
           ProgressView(value: min(1, n / q)).tint(
             n >= q ? Color.red : n / q >= store.prefs.quotaWarning / 100 ? Color.orange : Color.blue
           )
-          Text("\(Int(max(0,q-n))) neurons remaining · resets 00:00 UTC").font(.caption)
+          Text(store.tr("{0} neurons remaining · resets 00:00 UTC", String(Int(max(0, q - n)))))
+            .font(.caption)
             .foregroundStyle(.secondary)
           HStack {
-            metric("Today overage est.", money(max(0, n - q) * 0.000011))
+            metric(store.tr("Today overage est."), money(max(0, n - q) * 0.000011))
             Spacer()
-            metric("Month overage est.", money(w.overage(q)))
+            metric(store.tr("Month overage est."), money(w.overage(q)))
             Spacer()
-            metric("Monthly projection", money(w.forecast(quota: q)))
+            metric(store.tr("Monthly projection"), money(w.forecast(quota: q)))
           }
-          Button("View daily activity") { store.tab = "Activity" }.buttonStyle(.link)
+          Button(store.tr("View daily activity")) { store.tab = "Activity" }.buttonStyle(.link)
           if w.truncated {
-            Text("Grouped results truncated; alerts paused.").font(.caption).foregroundStyle(
-              .orange)
+            Text(store.tr("Grouped results truncated; alerts paused.")).font(.caption)
+              .foregroundStyle(
+                .orange)
           }
         }.panel()
       }
@@ -123,53 +138,62 @@ struct Dashboard: View {
         let t = g.today()
         VStack(alignment: .leading, spacing: 9) {
           HStack {
-            Text("AI GATEWAY · ESTIMATED").font(.caption.weight(.semibold)).foregroundStyle(
-              .secondary)
+            Text(store.tr("AI GATEWAY · ESTIMATED")).font(.caption.weight(.semibold))
+              .foregroundStyle(
+                .secondary)
             Spacer()
             fresh(g)
           }
           HStack {
-            metric("Today", money(t.cost), large: true)
+            metric(store.tr("Today"), money(t.cost), large: true)
             Spacer()
-            metric("Month to date", money(g.month.cost), large: true)
+            metric(store.tr("Month to date"), money(g.month.cost), large: true)
           }
           Divider()
           HStack {
-            metric("Monthly projection", money(g.forecast(quota: store.prefs.quota)))
+            metric(store.tr("Monthly projection"), money(g.forecast(quota: store.prefs.quota)))
             Spacer()
-            metric("Requests today", Int(t.requests).formatted())
+            metric(store.tr("Requests today"), Int(t.requests).formatted())
             Spacer()
-            metric("Cache hits", t.requests > 0 ? "\(Int(t.cached/t.requests*100))%" : "—")
+            metric(
+              store.tr("Cache hits"), t.requests > 0 ? "\(Int(t.cached/t.requests*100))%" : "—")
           }
           if g.truncated {
-            Text("Grouped results truncated; alerts paused.").font(.caption).foregroundStyle(
-              .orange)
+            Text(store.tr("Grouped results truncated; alerts paused.")).font(.caption)
+              .foregroundStyle(
+                .orange)
           }
         }.panel()
         VStack(alignment: .leading, spacing: 8) {
-          Text("Gateway spend · recent UTC days").font(.subheadline.bold())
+          Text(store.tr("Gateway spend · recent UTC days")).font(.subheadline.bold())
           Chart(Array(g.daily.sorted { $0.day < $1.day }.suffix(14))) { r in
-            BarMark(x: .value("Day", String(r.day.suffix(5))), y: .value("USD", r.metric.cost))
-              .foregroundStyle(Color.blue.gradient)
+            BarMark(
+              x: .value(store.tr("Day"), String(r.day.suffix(5))), y: .value("USD", r.metric.cost)
+            )
+            .foregroundStyle(Color.blue.gradient)
           }.frame(height: 100).chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
         }.panel()
       }
       Text(
-        "Analytics may be delayed and sampled. Workers AI and Gateway may overlap; do not add these estimates. Not an invoice or hard spend cap."
+        store.tr(
+          "Analytics may be delayed or sampled. Estimates may overlap; not an invoice or hard cap.")
       ).font(.caption).foregroundStyle(.secondary)
     }.padding(15)
   }
   private func fresh(_ u: Usage) -> some View {
     Text(
       (Date().timeIntervalSince(u.fetchedAt) > Double(max(10, store.prefs.interval * 3)) * 60
-        ? "STALE · " : "") + u.fetchedAt.formatted(date: .abbreviated, time: .shortened)
+        ? store.tr("STALE") + " · " : "")
+        + u.fetchedAt.formatted(
+          Date.FormatStyle(date: .abbreviated, time: .shortened).locale(store.language.locale))
     ).font(.caption2).foregroundStyle(.secondary)
   }
   private func errorCard(_ title: String, _ e: String) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text(title + " unavailable").font(.subheadline.bold()).foregroundStyle(.orange)
+      Text(store.tr("{0} unavailable", title)).font(.subheadline.bold()).foregroundStyle(.orange)
       Text(e).font(.caption)
-      Text("Previous data is not a fresh reading.").font(.caption2).foregroundStyle(.secondary)
+      Text(store.tr("Previous data is not a fresh reading.")).font(.caption2).foregroundStyle(
+        .secondary)
     }.panel()
   }
 }

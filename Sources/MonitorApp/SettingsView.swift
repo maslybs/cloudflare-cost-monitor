@@ -10,74 +10,86 @@ struct SettingsView: View {
   @State var launch = false
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
+      Picker(store.tr("Language"), selection: $store.language) {
+        ForEach(AppLanguage.allCases, id: \.self) { language in
+          Text(language.nativeName).tag(language)
+        }
+      }.pickerStyle(.menu).panel()
       VStack(alignment: .leading, spacing: 9) {
-        Text("Cloudflare connection").font(.headline)
-        TextField("32-character account ID", text: $draft.account).textFieldStyle(.roundedBorder)
+        Text(store.tr("Cloudflare connection")).font(.headline)
+        TextField(store.tr("32-character account ID"), text: $draft.account).textFieldStyle(
+          .roundedBorder)
         SecureField(
           store.connected
-            ? "Token in Keychain · blank keeps it" : "Account Analytics Read API token",
+            ? store.tr("Token in Keychain · blank keeps it")
+            : store.tr("Account Analytics Read API token"),
           text: $token
         ).textFieldStyle(.roundedBorder)
         Link(
-          "Create a read-only API token ↗",
+          store.tr("Create a read-only API token ↗"),
           destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!
         ).font(.caption)
         Text(
-          "Scope the token to your account. The token is stored in macOS Keychain, never in source code."
+          store.tr("Scope the token to your account. Stored in macOS Keychain.")
         ).font(.caption).foregroundStyle(.secondary)
-        TextField("Project metadata key", text: $draft.projectKey).textFieldStyle(.roundedBorder)
-        Picker("Refresh interval", selection: $draft.interval) {
-          ForEach([1, 2, 5, 10, 15, 30], id: \.self) { Text("\($0) min").tag($0) }
+        TextField(store.tr("Project metadata key"), text: $draft.projectKey).textFieldStyle(
+          .roundedBorder)
+        Picker(store.tr("Refresh interval"), selection: $draft.interval) {
+          ForEach([1, 2, 5, 10, 15, 30], id: \.self) {
+            Text(store.tr("{0} min", String($0))).tag($0)
+          }
         }
       }.panel()
       VStack(alignment: .leading, spacing: 8) {
-        Text("Alerts and budgets").font(.headline)
-        Toggle("Enable anomaly notifications", isOn: $draft.alerts)
-        Toggle("Open menu panel on new alert", isOn: $draft.autoOpen)
-        number("Daily neuron quota", value: $draft.quota)
-        number("Warn at quota (%)", value: $draft.quotaWarning)
-        number("Gateway daily budget ($)", value: $draft.dailyBudget)
-        number("Gateway monthly budget ($)", value: $draft.monthlyBudget)
-        number("Workers monthly overage ($)", value: $draft.workersBudget)
-        number("Spike multiplier vs. prior median", value: $draft.spikeMultiplier)
-        number("Minimum neuron spike", value: $draft.minNeurons)
-        number("Minimum gateway spike ($)", value: $draft.minCost)
+        Text(store.tr("Alerts and budgets")).font(.headline)
+        Toggle(store.tr("Enable anomaly notifications"), isOn: $draft.alerts)
+        Toggle(store.tr("Open menu panel on new alert"), isOn: $draft.autoOpen)
+        number(store.tr("Daily neuron quota"), value: $draft.quota)
+        number(store.tr("Warn at quota (%)"), value: $draft.quotaWarning)
+        number(store.tr("Gateway daily budget ($)"), value: $draft.dailyBudget)
+        number(store.tr("Gateway monthly budget ($)"), value: $draft.monthlyBudget)
+        number(store.tr("Workers monthly overage ($)"), value: $draft.workersBudget)
+        number(store.tr("Spike multiplier vs. prior median"), value: $draft.spikeMultiplier)
+        number(store.tr("Minimum neuron spike"), value: $draft.minNeurons)
+        number(store.tr("Minimum gateway spike ($)"), value: $draft.minCost)
         number(
-          "Neuron jump per refresh (0 off)",
+          store.tr("Neuron jump per refresh (0 off)"),
           value: Binding(get: { draft.neuronBurst ?? 2000 }, set: { draft.neuronBurst = $0 }))
         number(
-          "Cost jump per refresh ($, 0 off)",
+          store.tr("Cost jump per refresh ($, 0 off)"),
           value: Binding(get: { draft.gatewayBurst ?? 0.25 }, set: { draft.gatewayBurst = $0 }))
-        number("Gateway error rate (%)", value: $draft.errorRate)
-        number("Minimum requests for error alert", value: $draft.minRequests)
+        number(store.tr("Gateway error rate (%)"), value: $draft.errorRate)
+        number(store.tr("Minimum requests for error alert"), value: $draft.minRequests)
         HStack {
-          Button("Enable notifications") { store.requestNotifications() }
-          Button("Test alert") { store.testNotification() }
+          Button(store.tr("Enable notifications")) { store.requestNotifications() }
+          Button(store.tr("Test alert")) { store.testNotification() }
         }
-        Text(store.notificationStatus).font(.caption).foregroundStyle(.secondary)
+        Text(store.tr(store.notificationStatus)).font(.caption).foregroundStyle(.secondary)
         Text(
-          "Budget 0 disables its alert. Spike detection requires at least three prior reported days. Alerts are deduplicated per UTC day/month."
+          store.tr(
+            "Budget 0 disables its alert. Spikes require three prior days. Alerts are deduplicated per UTC day/month."
+          )
         ).font(.caption2).foregroundStyle(.secondary)
       }.panel()
-      Toggle("Launch at login", isOn: $launch).onChange(of: launch) { v in
+      Toggle(store.tr("Launch at login"), isOn: $launch).onChange(of: launch) { v in
         do {
           if v {
             try SMAppService.mainApp.register()
           } else {
             try SMAppService.mainApp.unregister()
           }
-        } catch { message = error.localizedDescription }
+        } catch { message = store.errorText(error) }
       }
       HStack {
-        Button("Save & refresh") { save() }.buttonStyle(.borderedProminent)
+        Button(store.tr("Save & refresh")) { save() }.buttonStyle(.borderedProminent)
         Spacer()
-        Button("Disconnect", role: .destructive) {
+        Button(store.tr("Disconnect"), role: .destructive) {
           store.disconnect()
           token = ""
           message = "Token removed."
         }.disabled(!store.connected)
       }
-      if !message.isEmpty { Text(message).font(.caption).foregroundStyle(.secondary) }
+      if !message.isEmpty { Text(store.tr(message)).font(.caption).foregroundStyle(.secondary) }
     }.padding(15).onAppear {
       draft = store.prefs
       launch = SMAppService.mainApp.status == .enabled
@@ -104,6 +116,6 @@ struct SettingsView: View {
       token = ""
       message = "Saved."
       store.tab = "Overview"
-    } catch { message = error.localizedDescription }
+    } catch { message = store.errorText(error) }
   }
 }

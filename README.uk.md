@@ -29,7 +29,7 @@ Xcode і термінал не потрібні.
 
 | Активність | Використання | Налаштування |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/activity.png" width="280" alt="Графіки квоти та витрат за днями"> | <img src="docs/screenshots/usage.png" width="280" alt="Споживання за моделями"> | <img src="docs/screenshots/settings.png" width="280" alt="Налаштування бюджетів і сповіщень"> |
+| <img src="docs/screenshots/activity.png" width="280" alt="Графіки квоти та витрат за днями"> | <img src="docs/screenshots/usage.png" width="280" alt="Споживання за моделями"> | <img src="docs/screenshots/settings-v0.4.1.png" width="280" alt="Налаштування бюджетів і сповіщень"> |
 
 ## Підключення Cloudflare
 

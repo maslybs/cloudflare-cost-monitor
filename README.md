@@ -29,7 +29,7 @@ This allows only this app; do not disable Gatekeeper globally. If the Mac report
 
 | Activity | Usage | Settings |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/activity.png" width="280" alt="Daily quota and spending charts"> | <img src="docs/screenshots/usage.png" width="280" alt="Usage by model"> | <img src="docs/screenshots/settings.png" width="280" alt="Alert and budget settings"> |
+| <img src="docs/screenshots/activity.png" width="280" alt="Daily quota and spending charts"> | <img src="docs/screenshots/usage.png" width="280" alt="Usage by model"> | <img src="docs/screenshots/settings-v0.4.1.png" width="280" alt="Alert and budget settings"> |
 
 ## Connect Cloudflare
 

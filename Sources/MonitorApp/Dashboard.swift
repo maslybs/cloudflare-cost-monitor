@@ -10,7 +10,7 @@ struct Dashboard: View {
       HStack(spacing: 10) {
         Image(systemName: "gauge").font(.system(size: 24, weight: .medium)).foregroundStyle(.blue)
         VStack(alignment: .leading) {
-          Text("OneAI Cost Monitor").font(.headline)
+          Text("Cloudflare Cost Monitor").font(.headline)
           Text("Cloudflare · account analytics").font(.caption).foregroundStyle(.secondary)
         }
         Spacer()
@@ -58,7 +58,7 @@ struct Dashboard: View {
             ? "Refreshing…"
             : store.connected ? "Every \(store.prefs.interval) min" : "Not connected")
         Spacer()
-        Text("UTC reset · v0.2.0")
+        Text("UTC reset · v0.3.0")
       }.font(.caption2).foregroundStyle(.secondary).padding(10)
     }.frame(width: 450, height: 630)
   }

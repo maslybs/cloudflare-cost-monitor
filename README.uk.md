@@ -1,8 +1,10 @@
-# OneAI Cost Monitor
+# Cloudflare Cost Monitor
 
 [English](README.md) · [Ліцензія MIT](LICENSE)
 
 Легка нативна утиліта для верхньої панелі macOS, яка допомагає контролювати використання Cloudflare Workers AI та AI Gateway, стежити за витратами й виявляти аномалії до появи несподіваного рахунку.
+
+Незалежний проєкт спільноти; не є офіційним продуктом Cloudflare і не пов’язаний із компанією.
 
 Розроблено на Swift, SwiftUI та AppKit. Без Electron, локального сервера, сторонніх бібліотек і викликів AI-моделей.
 
@@ -20,11 +22,11 @@
 Потрібна macOS 13 (Ventura) або новіша та Swift 5.9+ (Xcode або Command Line Tools).
 
 ```bash
-git clone https://github.com/maslybs/oneai-cost-monitor.git
-cd oneai-cost-monitor
+git clone https://github.com/maslybs/cloudflare-cost-monitor.git
+cd cloudflare-cost-monitor
 swift test
 bash scripts/build.sh
-open "dist/OneAI Cost Monitor.app"
+open "dist/Cloudflare Cost Monitor.app"
 ```
 
 Для постійного використання або автозапуску перемістіть застосунок до Applications. Локальна збірка має ad-hoc підпис; публічне розповсюдження готових файлів потребує відповідного підпису та нотаризації. Нотаризованого інсталятора наразі немає.

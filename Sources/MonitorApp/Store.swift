@@ -43,11 +43,23 @@ import UserNotifications
   private var file: URL? {
     guard prefs.valid else { return nil }
     return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-      .appendingPathComponent("OneAICostMonitor", isDirectory: true).appendingPathComponent(
+      .appendingPathComponent("CloudflareCostMonitor", isDirectory: true).appendingPathComponent(
         prefs.account + ".json")
   }
   private func restore() {
-    guard let file = file, let d = try? Data(contentsOf: file),
+    guard let file = file else { return }
+    // Import the previous product-name directory once; do not discard history.
+    if !FileManager.default.fileExists(atPath: file.path) {
+      let legacy = file.deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("OneAICostMonitor", isDirectory: true)
+        .appendingPathComponent(file.lastPathComponent)
+      if FileManager.default.fileExists(atPath: legacy.path) {
+        try? FileManager.default.createDirectory(
+          at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.copyItem(at: legacy, to: file)
+      }
+    }
+    guard let d = try? Data(contentsOf: file),
       let s = try? JSONDecoder().decode(Saved.self, from: d)
     else { return }
     workers = s.workers
@@ -108,7 +120,13 @@ import UserNotifications
     workerError = nil
     gatewayError = nil
     events = []
-    if let file = file { try? FileManager.default.removeItem(at: file) }
+    if let file = file {
+      try? FileManager.default.removeItem(at: file)
+      let legacy = file.deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("OneAICostMonitor", isDirectory: true)
+        .appendingPathComponent(file.lastPathComponent)
+      try? FileManager.default.removeItem(at: legacy)
+    }
     tab = "Settings"
   }
   private func schedule() {
@@ -208,7 +226,7 @@ import UserNotifications
   func testNotification() {
     notify(
       .init(
-        id: UUID().uuidString, title: "OneAI Cost Monitor",
+        id: UUID().uuidString, title: "Cloudflare Cost Monitor",
         message: "Test notification — no actual anomaly."))
   }
 }

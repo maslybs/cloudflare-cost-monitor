@@ -2,6 +2,7 @@ import Foundation
 import Security
 
 enum Keychain {
+  // Stable credential namespace: do not orphan existing tokens on rename.
   static let service = "org.oneai.costmonitor.cloudflare"
   static func query(_ account: String) -> [String: Any] {
     [

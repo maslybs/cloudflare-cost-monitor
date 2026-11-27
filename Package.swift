@@ -2,8 +2,8 @@
 import PackageDescription
 
 let package = Package(
-  name: "OneAICostMonitor", platforms: [.macOS(.v13)],
-  products: [.executable(name: "OneAICostMonitor", targets: ["MonitorApp"])],
+  name: "CloudflareCostMonitor", platforms: [.macOS(.v13)],
+  products: [.executable(name: "CloudflareCostMonitor", targets: ["MonitorApp"])],
   targets: [
     .target(name: "MonitorCore"),
     .executableTarget(name: "MonitorApp", dependencies: ["MonitorCore"]),

@@ -8,6 +8,15 @@ Independent community project; not affiliated with or endorsed by Cloudflare.
 
 Built with Swift, SwiftUI and AppKit. No Electron, local server, external dependencies or AI inference.
 
+## Screenshots
+
+| Daily activity | Model usage | Alert settings |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/activity.png" width="280" alt="Daily Workers AI neuron history, quota line and AI Gateway spending chart"> | <img src="docs/screenshots/usage.png" width="280" alt="Daily model usage, request and token counts"> | <img src="docs/screenshots/settings.png" width="280" alt="Configurable anomaly notifications, budgets and thresholds"> |
+| Compare daily consumption against the free quota and see spending trends. | Identify the models consuming the most resources. | Customize alerts, budgets and anomaly thresholds. |
+
+Screenshots show an example of actual account-level usage; no credentials or account identifiers are displayed.
+
 ## Features
 
 - **Live overview:** account-wide daily Neurons usage, remaining free quota, estimated overage, Gateway spend and monthly projections.

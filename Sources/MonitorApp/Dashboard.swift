@@ -58,7 +58,7 @@ struct Dashboard: View {
             ? "Refreshing…"
             : store.connected ? "Every \(store.prefs.interval) min" : "Not connected")
         Spacer()
-        Text("UTC reset · v0.3.0")
+        Text("UTC reset · v0.3.1")
       }.font(.caption2).foregroundStyle(.secondary).padding(10)
     }.frame(width: 450, height: 630)
   }

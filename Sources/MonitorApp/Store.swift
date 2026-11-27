@@ -5,12 +5,12 @@ import SwiftUI
 import UserNotifications
 
 @MainActor final class Store: ObservableObject {
-  @Published var language =
-    AppLanguage(rawValue: UserDefaults.standard.string(forKey: "interfaceLanguage") ?? "")
-    ?? .english
+  @Published var languagePreference =
+    UserDefaults.standard.string(forKey: "interfaceLanguage") ?? "system"
   {
-    didSet { defaults.set(language.rawValue, forKey: "interfaceLanguage") }
+    didSet { defaults.set(languagePreference, forKey: "interfaceLanguage") }
   }
+  var language: AppLanguage { AppLanguage.resolve(languagePreference) }
   func tr(_ key: String, _ arguments: String...) -> String { tr(key, arguments: arguments) }
   func tr(_ key: String, arguments: [String]) -> String {
     Localization.text(key, language: language, arguments: arguments)
@@ -31,6 +31,12 @@ import UserNotifications
   @Published var events: [AlertEvent] = []
   @Published var tab = "Overview"
   @Published var notificationStatus = "Not requested"
+  @Published var notificationResult = ""
+  @Published var notificationDetail = ""
+  @Published var notificationBusy = false
+  private let notifications = NotificationService()
+  private var pendingAlerts = Set<String>()
+  private var openedAlerts = Set<String>()
   var onAlert: (() -> Void)?
   private var timer: Timer?, task: Task<Void, Never>?, wake: NSObjectProtocol?
   private var generation = UUID(), delivered = Set<String>()
@@ -49,6 +55,7 @@ import UserNotifications
     connected = token != nil
     delivered = Set(defaults.stringArray(forKey: "alerts." + prefs.account) ?? [])
     restore()
+    refreshNotificationStatus()
     if !connected { tab = "Settings" }
     schedule()
     wake = NSWorkspace.shared.notificationCenter.addObserver(
@@ -99,6 +106,8 @@ import UserNotifications
     if !value.isEmpty { try Keychain.save(value, p.account) }
     guard let t = Keychain.read(p.account) else { throw APIError.invalid }
     generation = UUID()
+    pendingAlerts.removeAll()
+    openedAlerts.removeAll()
     task?.cancel()
     task = nil
     busy = false
@@ -123,6 +132,8 @@ import UserNotifications
   }
   func disconnect() {
     generation = UUID()
+    pendingAlerts.removeAll()
+    openedAlerts.removeAll()
     task?.cancel()
     task = nil
     busy = false
@@ -196,14 +207,26 @@ import UserNotifications
           account: p.account, token: token, projectKey: p.projectKey, now: now))
     } catch { return .failure(error) }
   }
+  func refreshNotificationStatus() {
+    Task { notificationStatus = await notifications.status() }
+  }
+  func openNotificationSettings() {
+    if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")
+    {
+      NSWorkspace.shared.open(url)
+    }
+  }
   func requestNotifications() {
+    guard !notificationBusy else { return }
+    notificationBusy = true
+    notificationResult = ""
+    notificationDetail = ""
     Task {
-      do {
-        let ok = try await UNUserNotificationCenter.current().requestAuthorization(options: [
-          .alert, .sound,
-        ])
-        notificationStatus = ok ? "Enabled" : "Denied — use System Settings"
-      } catch { notificationStatus = error.localizedDescription }
+      defer { notificationBusy = false }
+      do { try await notifications.authorizeIfNeeded() } catch {
+        notificationDetail = errorText(error)
+      }
+      notificationStatus = await notifications.status()
     }
   }
   private func evaluate(previousWorkers: Usage?, previousGateway: Usage?) {
@@ -217,31 +240,50 @@ import UserNotifications
         previous: previousGateway, current: gatewayError == nil ? gateway : nil, p: prefs),
     ].compactMap { $0 }
     events += bursts
-    let fresh = events.filter { !delivered.contains($0.id) }
+    let fresh = events.filter { !delivered.contains($0.id) && !pendingAlerts.contains($0.id) }
     guard !fresh.isEmpty else { return }
+    let newPanelAlerts = fresh.filter { !openedAlerts.contains($0.id) }
+    openedAlerts.formUnion(newPanelAlerts.map(\.id))
+    if prefs.autoOpen, !newPanelAlerts.isEmpty { onAlert?() }
+    let account = prefs.account
+    let version = generation
     for a in fresh {
-      delivered.insert(a.id)
-      notify(a)
+      pendingAlerts.insert(a.id)
+      Task {
+        defer { if generation == version { pendingAlerts.remove(a.id) } }
+        guard generation == version, prefs.alerts else { return }
+        do {
+          let accepted = try await notifications.send(
+            id: a.id, title: tr(a.title), body: tr(a.message, arguments: a.arguments))
+          guard generation == version, accepted else { return }
+          delivered.insert(a.id)
+          if delivered.count > 120 {
+            delivered = Set(delivered.sorted { $0.suffix(10) < $1.suffix(10) }.suffix(100))
+          }
+          defaults.set(Array(delivered), forKey: "alerts." + account)
+        } catch {
+          notificationDetail = errorText(error)
+          notificationResult = "Could not send notification."
+        }
+      }
     }
-    if delivered.count > 120 {
-      delivered = Set(delivered.sorted { $0.suffix(10) < $1.suffix(10) }.suffix(100))
-    }
-    defaults.set(Array(delivered), forKey: "alerts." + prefs.account)
-    if prefs.autoOpen { onAlert?() }
-  }
-  private func notify(_ a: AlertEvent) {
-    let c = UNMutableNotificationContent()
-    c.title = tr(a.title)
-    c.body = tr(a.message, arguments: a.arguments)
-    c.sound = .default
-    UNUserNotificationCenter.current().add(
-      UNNotificationRequest(identifier: a.id, content: c, trigger: nil)
-    ) { _ in }
   }
   func testNotification() {
-    notify(
-      .init(
-        id: UUID().uuidString, title: "Cloudflare Cost Monitor",
-        message: "Test notification — no actual anomaly."))
+    guard !notificationBusy else { return }
+    notificationBusy = true
+    notificationResult = ""
+    notificationDetail = ""
+    Task {
+      defer { notificationBusy = false }
+      do {
+        notificationResult = try await notifications.test(
+          title: "Cloudflare Cost Monitor",
+          body: tr("Test notification — no actual anomaly."))
+      } catch {
+        notificationResult = "Could not send notification."
+        notificationDetail = errorText(error)
+      }
+      notificationStatus = await notifications.status()
+    }
   }
 }

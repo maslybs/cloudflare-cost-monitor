@@ -22,6 +22,8 @@ else
   echo "Usage: $0 [--universal]" >&2; exit 2
 fi
 strip -S "$APP/Contents/MacOS/$EXEC"
+mkdir -p "$APP/Contents/Resources"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [[ -n "${CODESIGN_IDENTITY:-}" ]]; then
   codesign --force --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$APP"

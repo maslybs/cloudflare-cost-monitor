@@ -42,4 +42,12 @@ final class LocalizationTests: XCTestCase {
     XCTAssertEqual(
       Localization.text("Every {0} min", language: .ukrainian, arguments: ["1"]), "Кожні 1 хв")
   }
+  func testSystemLanguageResolution() {
+    XCTAssertEqual(AppLanguage.resolve(nil, preferredLanguages: ["uk-UA", "en-US"]), .ukrainian)
+    XCTAssertEqual(AppLanguage.resolve("system", preferredLanguages: ["nl-NL", "fr-CA"]), .french)
+    XCTAssertEqual(AppLanguage.resolve("system", preferredLanguages: ["zh-Hant-TW"]), .chinese)
+    XCTAssertEqual(AppLanguage.resolve("system", preferredLanguages: ["iw-IL"]), .hebrew)
+    XCTAssertEqual(AppLanguage.resolve(nil, preferredLanguages: ["nl-NL"]), .english)
+    XCTAssertEqual(AppLanguage.resolve("en", preferredLanguages: ["uk-UA"]), .english)
+  }
 }

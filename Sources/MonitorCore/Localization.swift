@@ -16,6 +16,21 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable {
   case german = "de"
   case korean = "ko"
 
+  public static func resolve(
+    _ preference: String?, preferredLanguages: [String] = Locale.preferredLanguages
+  ) -> AppLanguage {
+    if let preference, let explicit = AppLanguage(rawValue: preference) { return explicit }
+    for identifier in preferredLanguages {
+      let base = identifier.lowercased().replacingOccurrences(of: "_", with: "-").split(
+        separator: "-"
+      ).first.map(String.init)
+      if base == "zh" { return .chinese }
+      if base == "iw" { return .hebrew }
+      if let base, let match = AppLanguage(rawValue: base) { return match }
+    }
+    return .english
+  }
+
   public var nativeName: String {
     switch self {
     case .english: return "English"

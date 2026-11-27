@@ -23,6 +23,7 @@ import UserNotifications
     UNUserNotificationCenter.current().delegate = self
     update()
     store.refresh()
+    if CommandLine.arguments.contains("--test-notification") { store.testNotification() }
     if !store.connected {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.show() }
     }
@@ -51,12 +52,13 @@ import UserNotifications
   @objc func toggle() { if popover.isShown { popover.performClose(nil) } else { show() } }
   func show() {
     guard let b = item.button, !popover.isShown else { return }
+    store.refreshNotificationStatus()
     popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
   }
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler handler: @escaping (UNNotificationPresentationOptions) -> Void
-  ) { handler([.banner, .sound]) }
+  ) { handler([.banner, .list, .sound]) }
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
     withCompletionHandler handler: @escaping () -> Void

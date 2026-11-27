@@ -35,11 +35,11 @@ This allows only this app; do not disable Gatekeeper globally. If the Mac report
 
 1. Create a [custom API token](https://dash.cloudflare.com/profile/api-tokens) with **Account → Account Analytics → Read**, scoped to your account.
 2. In the app's **Settings**, enter your Account ID and token, then click **Save & refresh**.
-3. Enable notifications and optionally **Launch at login**.
+3. Enable notifications and use **Test alert** to check delivery. If no banner appears, open the notification settings from the app and check macOS Focus. Advanced thresholds are under **Advanced settings**.
 
 ## Features
 
-- Interface in 14 languages: English (default), Ukrainian, French, Polish, Spanish, Italian, Simplified Chinese, Japanese, Hindi, Hebrew, Arabic, Portuguese, German and Korean. Change it in **Settings → Language** without restarting.
+- Interface in 14 languages: English, Ukrainian, French, Polish, Spanish, Italian, Simplified Chinese, Japanese, Hindi, Hebrew, Arabic, Portuguese, German and Korean. The system language is used by default when supported; otherwise English. Change it in **Settings → Language** without restarting.
 
 - Daily Neurons quota, estimated overage and Gateway spend.
 - Daily history, charts and breakdowns by model, tokens and requests.

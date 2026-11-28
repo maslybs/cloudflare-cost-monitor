@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import MonitorCore
+import OSLog
+import ServiceManagement
 import SwiftUI
 import UserNotifications
 
@@ -30,6 +32,8 @@ import UserNotifications
   @Published var connected = false
   @Published var events: [AlertEvent] = []
   @Published var tab = "Overview"
+  @Published private(set) var launchStatus = SMAppService.Status.notRegistered
+  @Published private(set) var launchError = ""
   @Published var notificationStatus = "Not requested"
   @Published var notificationResult = ""
   @Published var notificationDetail = ""
@@ -207,6 +211,51 @@ import UserNotifications
           account: p.account, token: token, projectKey: p.projectKey, now: now))
     } catch { return .failure(error) }
   }
+  // Register once from an installed app. Never re-enable a login item
+  // that the user subsequently disables, including in System Settings.
+  func initializeLaunchAtLogin() {
+    let service = SMAppService.mainApp
+    let path = Bundle.main.bundleURL.standardizedFileURL.path
+    let userApps = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
+      "Applications"
+    ).path
+    if path.hasPrefix("/Applications/") || path.hasPrefix(userApps + "/"),
+      !defaults.bool(forKey: "loginItemDefaultApplied")
+    {
+      defaults.set(true, forKey: "loginItemDefaultApplied")
+      if service.status == .notRegistered || service.status == .notFound {
+        setLaunchAtLogin(true)
+      }
+    }
+    refreshLaunchStatus()
+    Logger(subsystem: "org.oneai.costmonitor", category: "login-item")
+      .notice(
+        "Login item status: \(self.launchStatus.rawValue, privacy: .public); registration failed: \(!self.launchError.isEmpty, privacy: .public)"
+      )
+  }
+
+  func refreshLaunchStatus() { launchStatus = SMAppService.mainApp.status }
+
+  func setLaunchAtLogin(_ enabled: Bool) {
+    defaults.set(true, forKey: "loginItemDefaultApplied")
+    launchError = ""
+    let service = SMAppService.mainApp
+    defer { refreshLaunchStatus() }
+    do {
+      if enabled {
+        if service.status == .requiresApproval {
+          SMAppService.openSystemSettingsLoginItems()
+        } else if service.status != .enabled {
+          try service.register()
+        }
+      } else if service.status == .enabled || service.status == .requiresApproval {
+        try service.unregister()
+      }
+    } catch {
+      launchError = errorText(error)
+    }
+  }
+
   func refreshNotificationStatus() {
     Task { notificationStatus = await notifications.status() }
   }

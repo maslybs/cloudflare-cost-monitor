@@ -7,7 +7,6 @@ struct SettingsView: View {
   @State private var draft = Preferences()
   @State private var token = ""
   @State private var message = ""
-  @State private var launch = false
   @State private var showConnection = false
   @State private var showAdvanced = false
   @State private var confirmDisconnect = false
@@ -25,7 +24,7 @@ struct SettingsView: View {
       if !message.isEmpty { hint(store.tr(message)) }
     }.padding(15).onAppear {
       draft = store.prefs
-      launch = SMAppService.mainApp.status == .enabled
+      store.refreshLaunchStatus()
       showConnection = !store.connected
       store.refreshNotificationStatus()
     }
@@ -44,15 +43,18 @@ struct SettingsView: View {
           Text(store.tr("{0} min", String($0))).tag($0)
         }
       }
-      Toggle(store.tr("Launch at login"), isOn: $launch).onChange(of: launch) { v in
-        do {
-          if v {
-            try SMAppService.mainApp.register()
-          } else {
-            try SMAppService.mainApp.unregister()
-          }
-        } catch { message = store.errorText(error) }
+      Toggle(
+        store.tr("Launch at login"),
+        isOn: Binding(
+          get: { store.launchStatus == .enabled },
+          set: { store.setLaunchAtLogin($0) }
+        ))
+      if store.launchStatus == .requiresApproval {
+        Button(store.tr("Allow in Login Items")) {
+          SMAppService.openSystemSettingsLoginItems()
+        }.buttonStyle(.link)
       }
+      if !store.launchError.isEmpty { hint(store.launchError) }
     }.panel()
   }
   private var connection: some View {

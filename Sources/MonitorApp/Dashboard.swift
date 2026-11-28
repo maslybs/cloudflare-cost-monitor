@@ -68,7 +68,7 @@ struct Dashboard: View {
           store.tr(
             "UTC reset · v{0}",
             Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-              ?? "0.4.1"))
+              ?? "0.4.2"))
       }.font(.caption2).foregroundStyle(.secondary).padding(10)
     }.frame(width: 450, height: 630)
       .environment(\.locale, store.language.locale)

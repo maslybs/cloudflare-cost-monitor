@@ -12,7 +12,7 @@ Native macOS menu-bar utility for monitoring Cloudflare Workers AI quotas, AI Ga
 2. Open the DMG and drag **Cloudflare Cost Monitor** into Applications.
 3. Launch the app and click its icon in the menu bar.
 
-No Xcode or terminal required.
+No Xcode or terminal required. Launch at login is enabled on first launch from Applications, subject to macOS approval. Disable it in Settings or macOS Login Items.
 
 ### First launch (Gatekeeper)
 

@@ -10,6 +10,7 @@ import UserNotifications
   func applicationDidFinishLaunching(_ n: Notification) {
     NSApp.setActivationPolicy(.accessory)
     store = Store()
+    store.initializeLaunchAtLogin()
     item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     item.button?.target = self
     item.button?.action = #selector(toggle)
@@ -53,6 +54,7 @@ import UserNotifications
   func show() {
     guard let b = item.button, !popover.isShown else { return }
     store.refreshNotificationStatus()
+    store.refreshLaunchStatus()
     popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
   }
   nonisolated func userNotificationCenter(
